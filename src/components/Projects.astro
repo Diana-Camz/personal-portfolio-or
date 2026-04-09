@@ -59,20 +59,13 @@ const PROJECTS = [
     tags: [ TAGS.Ts, TAGS.React, TAGS.Firebase],
   },
   {
-    title: "Enercom - Landing Page",
-    description: "Page built with Next.js, Tailwind CSS, and shadcn/ui. Includes a secure contact form integrated with Resend for email delivery and Cloudflare Turnstile for spam prevention.",
-    link: "https://enercom-landing.netlify.app/",
-    github: "https://github.com/Diana-Camz/enercom-landing-page",
-    image: "/projects/enercom.png",
+    title: "Comaleña Pizza - Landing Page",
+    description: "Page built with Next.js, Tailwind CSS, and shadcn/ui. A beta version is in progress adding cart functionality and a WhatsApp-based ordering system.",
+    link: "https://comalena.netlify.app/",
+    betaLink: "https://dev-beta--comalena.netlify.app/",
+    github: "https://github.com/Diana-Camz/comalena-landing",
+    image: "/projects/comalena.jpeg",
     tags: [ TAGS.NextJs, TAGS.React, TAGS.Tailwind],
-  },
-  {
-    title: "Finance Tracker - Mobile Application",
-    description: "Mobile application built with React Native and Expo, designed to help you manage your money efficiently. It uses MySql as the database and JWT-based authentication to ensure secure access, allowing users to securely record income and expenses, visualize statistics, and set budgets to improve financial control.",
-    //link: "#",
-    github: "https://github.com/beatrizheav/FinanceTracker",
-    image: "/projects/financetracker.png",
-    tags: [ TAGS.Ts, TAGS.React, TAGS.Mysql],
   },
   {
     title: "ForoHub - API REST",
@@ -86,7 +79,7 @@ const PROJECTS = [
 ---
 
 <div class="w-full flex flex-col gap-y-16">
-  {PROJECTS.map(({ image, title, description, tags, github, link }) => (
+  {PROJECTS.map(({ image, title, description, tags, github, link, betaLink }) => (
     <article class="flex flex-col xl:flex-row xl:space-x-8 justify-center items-center space-y-8 xl:space-y-0">
       <div class="h-full w-50 flex items-center justify-center group">
         <div class="flex flex-col items-center shadow-xl overflow-hidden rounded-xl transition duration-500 ease-in-out group-hover:shadow-2xl">
@@ -122,8 +115,16 @@ const PROJECTS = [
               Link
             </Social_icons>
           )}
+          {betaLink && (
+            <Social_icons href={betaLink}>
+              Beta
+            </Social_icons>
+          )}
         </footer>
       </div>
     </article>
   ))}
+  <div class="flex items-center justify-center mt-8">
+    <a href="https://github.com/Diana-Camz?tab=repositories" class="md:w-xs text-center py-1 px-5 md:py-2 md:px-4 rounded-full border border-white/10 hover:scale-110 hover:bg-white/20 transition bg-white/5">See more projects</a>
+  </div>
 </div>
