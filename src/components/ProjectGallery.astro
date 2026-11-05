@@ -1,0 +1,243 @@
+---
+import { Card, CardContent } from "@/components/starwind/card";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+} from "@/components/starwind/carousel";
+
+interface Props {
+  gallery: string[];
+  title: string;
+}
+
+const { gallery, title } = Astro.props;
+---
+
+<project-gallery class="block mx-auto xl:mx-0 w-full max-w-xs">
+  <Carousel
+    opts={{ align: "start", loop: true }}
+    class="w-full"
+    autoInit={false}
+  >
+    <CarouselContent>
+      {
+        gallery.map((image, index) => (
+          <CarouselItem>
+            <div class="p-1">
+              <Card class="p-0 border">
+                <CardContent class="flex aspect-square items-center justify-center p-0">
+                  <button
+                    type="button"
+                    data-gallery-index={index}
+                    aria-label={`Ampliar ${title}: captura ${index + 1}`}
+                    class="w-full cursor-zoom-in rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4"
+                  >
+                    <img
+                      src={image}
+                      alt={`${title}: captura ${index + 1}`}
+                      class="aspect-square w-full rounded-xl object-cover object-top border-2 border-stone-400"
+                      loading="lazy"
+                      width={500}
+                      height={500}
+                    />
+                  </button>
+                </CardContent>
+              </Card>
+            </div>
+          </CarouselItem>
+        ))
+      }
+    </CarouselContent>
+  </Carousel>
+  <dialog class="project-lightbox" aria-label={`Imágenes de ${title}`}>
+    <button
+      type="button"
+      data-close
+      class="lightbox-control lightbox-close"
+      aria-label="Cerrar vista ampliada">✕</button
+    >
+    <button
+      type="button"
+      data-previous
+      class="lightbox-control lightbox-previous"
+      aria-label="Imagen anterior"
+      hidden={gallery.length < 2}>❮</button
+    >
+    <img data-expanded-image class="lightbox-image" alt="" />
+    <button
+      type="button"
+      data-next
+      class="lightbox-control lightbox-next"
+      aria-label="Imagen siguiente"
+      hidden={gallery.length < 2}>❯</button
+    >
+    <p data-counter class="lightbox-counter" aria-live="polite"></p>
+  </dialog>
+</project-gallery>
+
+<style>
+  .project-lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 4rem 3.5rem;
+    background: rgb(0 0 0 / 92%);
+    color: white;
+  }
+  .project-lightbox[open] {
+    display: grid;
+    place-items: center;
+  }
+  .project-lightbox::backdrop {
+    background: rgb(0 0 0 / 80%);
+  }
+  .lightbox-image {
+    max-width: 100%;
+    max-height: calc(100dvh - 8rem);
+    object-fit: contain;
+  }
+  .lightbox-control {
+    position: absolute;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 15%);
+    cursor: pointer;
+    font-size: 1.5rem;
+  }
+  .lightbox-control:hover {
+    background: rgb(255 255 255 / 30%);
+  }
+  .lightbox-close {
+    top: 1rem;
+    right: 1rem;
+  }
+  .lightbox-previous {
+    left: 0.5rem;
+    top: calc(50% - 1.375rem);
+  }
+  .lightbox-next {
+    right: 0.5rem;
+    top: calc(50% - 1.375rem);
+  }
+  .lightbox-counter {
+    position: absolute;
+    bottom: 1rem;
+    text-align: center;
+    width: 100%;
+  }
+</style>
+
+<script>
+  import Autoplay from "embla-carousel-autoplay";
+  import { createCarousel } from "@starwind-ui/astro/carousel";
+
+  class ProjectGallery extends HTMLElement {
+    private cleanup?: () => void;
+
+    connectedCallback() {
+      if (this.cleanup) return;
+      const root = this.querySelector<HTMLElement>("[data-sw-carousel]");
+      const dialog = this.querySelector<HTMLDialogElement>("dialog");
+      const expanded = this.querySelector<HTMLImageElement>(
+        "[data-expanded-image]",
+      );
+      const counter = this.querySelector<HTMLElement>("[data-counter]");
+      const images = Array.from(
+        this.querySelectorAll<HTMLImageElement>("[data-gallery-index] img"),
+      );
+      if (!root || !dialog || !expanded || !counter || !images.length) return;
+
+      const autoplay = Autoplay({ delay: 3000, stopOnInteraction: false });
+      const carousel = createCarousel(root, {
+        opts: { align: "start", loop: true },
+        plugins: images.length > 1 ? [autoplay] : [],
+      });
+      const controller = new AbortController();
+      const { signal } = controller;
+      let selected = 0;
+      let previousOverflow = "";
+
+      const showImage = (index: number) => {
+        selected = (index + images.length) % images.length;
+        expanded.src = images[selected].src;
+        expanded.alt = images[selected].alt;
+        counter.textContent = `${selected + 1} / ${images.length}`;
+        carousel.scrollTo(selected, true);
+      };
+
+      this.querySelectorAll<HTMLButtonElement>("[data-gallery-index]").forEach(
+        (button) => {
+          button.addEventListener(
+            "click",
+            () => {
+              showImage(Number(button.dataset.galleryIndex));
+              dialog.showModal();
+              if (images.length > 1) autoplay.stop();
+              previousOverflow = document.body.style.overflow;
+              document.body.style.overflow = "hidden";
+            },
+            { signal },
+          );
+        },
+      );
+      dialog
+        .querySelector("[data-close]")
+        ?.addEventListener("click", () => dialog.close(), { signal });
+      dialog
+        .querySelector("[data-previous]")
+        ?.addEventListener("click", () => showImage(selected - 1), { signal });
+      dialog
+        .querySelector("[data-next]")
+        ?.addEventListener("click", () => showImage(selected + 1), { signal });
+      dialog.addEventListener(
+        "click",
+        (event) => {
+          if (event.target === dialog) dialog.close();
+        },
+        { signal },
+      );
+      dialog.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+            event.preventDefault();
+            showImage(selected + (event.key === "ArrowRight" ? 1 : -1));
+          }
+        },
+        { signal },
+      );
+      dialog.addEventListener(
+        "close",
+        () => {
+          document.body.style.overflow = previousOverflow;
+          if (images.length > 1) autoplay.play();
+        },
+        { signal },
+      );
+
+      this.cleanup = () => {
+        if (dialog.open) {
+          dialog.close();
+          document.body.style.overflow = previousOverflow;
+        }
+        controller.abort();
+        carousel.destroy();
+      };
+    }
+
+    disconnectedCallback() {
+      this.cleanup?.();
+      this.cleanup = undefined;
+    }
+  }
+
+  if (!customElements.get("project-gallery")) {
+    customElements.define("project-gallery", ProjectGallery);
+  }
+</script>
